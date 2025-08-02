@@ -1,6 +1,7 @@
 use super::migrator::account_map::AccountMap;
 use crate::fire_fly::FireFly;
 use crate::up_bank::UpBank;
+use clap::{Parser, ValueEnum};
 use color_eyre::eyre::Result;
 use serde::{Deserialize, Serialize};
 use std::fs::File;
@@ -10,6 +11,34 @@ use tracing::{debug, info};
 
 fn default_time_between_imports() -> i64 {
     12
+}
+
+#[derive(Parser, Debug, Clone, ValueEnum)]
+pub enum Action {
+    Import,
+    GetAccountInfo,
+    ContinuesImport,
+}
+
+#[derive(Parser, Debug)]
+#[clap(author, version, about, long_about = None)]
+pub struct Args {
+    #[clap(env, short, long, value_parser)]
+    pub start_date: Option<String>,
+    #[clap(env, short, long, value_parser)]
+    pub end_date: Option<String>,
+    #[clap(env, short, long, value_parser)]
+    pub date_range: Option<i64>,
+    #[clap(env, value_enum, default_value_t = Action::Import)]
+    pub action: Action,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct TagMapping {
+    pub json_path: String,
+    pub tag_prefix: Option<String>,
+    #[serde(default)]
+    pub valid_transaction_types: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -22,6 +51,8 @@ pub struct Config {
     pub fire_fly_base_url: String,
     #[serde(default = "default_time_between_imports")]
     pub time_between_imports: i64, // In hours
+    #[serde(default)]
+    pub tag_mappings: Vec<TagMapping>,
 }
 
 impl Config {

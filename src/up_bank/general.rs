@@ -32,3 +32,10 @@ pub struct MoneyObject {
     #[serde(rename = "valueInBaseUnits")]
     pub value_in_base_units: i64,
 }
+
+// Adding a new struct to define "performingCustomer:displayName"
+#[derive(Serialize, Deserialize, Debug, Clone, Hash)]
+pub struct PerformingCustomer {
+    #[serde(rename = "displayName")]
+    pub display_name: String,
+}

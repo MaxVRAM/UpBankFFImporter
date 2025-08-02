@@ -12,6 +12,7 @@ use color_eyre::eyre::{eyre, Result};
 use tracing::{debug, error, info};
 
 pub mod account_map;
+pub mod tag_mapper;
 pub mod transaction_map;
 pub mod transaction_tracker;
 
@@ -41,6 +42,7 @@ impl Migrator {
         &mut self,
         start_date: Option<chrono::naive::NaiveDate>,
         end_date: Option<chrono::naive::NaiveDate>,
+        config: &crate::config::Config,
     ) -> Result<()> {
         let up_bank_transaction = self
             .up_bank_api
@@ -66,7 +68,7 @@ impl Migrator {
         for transaction in up_bank_transaction {
             match self.transaction_tracker.find_transaction(&transaction) {
                 transaction_tracker::Status::NotFound => {
-                    if self.new_transaction(&transaction, &tag).await? {
+                    if self.new_transaction(&transaction, &tag, config).await? {
                         not_found_counter += 1;
                     } else {
                         // Since we do not already have a hash we wont know if it needs to be updated.
@@ -155,6 +157,7 @@ impl Migrator {
         &mut self,
         transaction: &up_bank::transactions::Transaction,
         tag: &str,
+        config: &crate::config::Config,
     ) -> Result<bool> {
         let was_found =
             transaction_map::find_up_bank_transaction_in_fire_fly(transaction, &self.fire_fly_api)
@@ -162,7 +165,7 @@ impl Migrator {
         if !was_found {
             debug!("Importing up bank transaction: {}", transaction.id);
             match self
-                .migrate_transaction(transaction, &Some(tag.to_string()))
+                .migrate_transaction(transaction, &Some(tag.to_string()), config)
                 .await
             {
                 Ok(resp) => {
@@ -187,10 +190,12 @@ impl Migrator {
         &self,
         up_bank_transaction: &up_bank::transactions::Transaction,
         import_tag: &Option<String>,
+        config: &crate::config::Config,
     ) -> Result<TransactionType> {
         match transaction_map::convert_up_bank_transaction_to_fire_fly(
             up_bank_transaction,
             &self.account_map,
+            &config.tag_mappings,
         )? {
             transaction_map::TransferType::Transaction(mut fire_fly_payload) => {
                 match import_tag {

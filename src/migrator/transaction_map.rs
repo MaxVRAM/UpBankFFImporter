@@ -11,6 +11,15 @@ pub enum TransferType {
 
 use super::account_map;
 
+fn get_fallback_name(transaction: &up_bank::transactions::Transaction) -> String {
+    transaction
+        .attributes
+        .customer
+        .as_ref()
+        .map(|customer| customer.display_name.clone())
+        .unwrap_or_else(|| transaction.attributes.description.clone())
+}
+
 pub async fn find_up_bank_transaction_in_fire_fly(
     up_bank_transaction: &up_bank::transactions::Transaction,
     fire_fly: &fire_fly::FireFly,
@@ -43,6 +52,7 @@ pub fn is_account_internal(
 pub fn convert_up_bank_transaction_to_fire_fly(
     up_bank_transaction: &up_bank::transactions::Transaction,
     account_map: &[account_map::AccountMap],
+    tag_mappings: &[crate::config::TagMapping],
 ) -> Result<TransferType> {
     let mut fire_fly_transaction = fire_fly::transaction::TransactionPayload::default();
 
@@ -87,7 +97,7 @@ pub fn convert_up_bank_transaction_to_fire_fly(
     }
 
     if up_bank_transaction.attributes.amount.value_in_base_units < 0 {
-        // If its less then $0 then its likely a widthdrawl or a transfer
+        // If its less then $0 then its likely a withdrawal or a transfer
         fire_fly_transaction.transaction_type = "withdrawal".to_string();
         // If value is less then 0, then the transaction is the source
         match up_bank_transaction
@@ -121,8 +131,7 @@ pub fn convert_up_bank_transaction_to_fire_fly(
                 }
             }
             None => {
-                fire_fly_transaction.destination_name =
-                    Some(up_bank_transaction.attributes.description.clone())
+                fire_fly_transaction.destination_name = Some(get_fallback_name(up_bank_transaction))
             }
         }
     } else {
@@ -161,11 +170,18 @@ pub fn convert_up_bank_transaction_to_fire_fly(
                 }
             }
             None => {
-                fire_fly_transaction.source_name =
-                    Some(up_bank_transaction.attributes.description.clone())
+                fire_fly_transaction.source_name = Some(get_fallback_name(up_bank_transaction))
             }
         }
     }
+
+    // Add mapped tags from configuration
+    let transaction_json = serde_json::to_value(up_bank_transaction)?;
+    let mapped_tags = super::tag_mapper::extract_tags_from_mappings(
+        &transaction_json, 
+        tag_mappings
+    );
+    fire_fly_transaction.tags.extend(mapped_tags);
 
     Ok(TransferType::Transaction(Box::new(fire_fly_transaction)))
 }

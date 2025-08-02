@@ -3,3 +3,10 @@ ff_pan: ""
 ff_url: "127.0.0.1:8082"
 # Time between each import cycle in hours
 #time_between_imports: 1
+
+# Tag mappings from JSON paths to Firefly tags
+# tag_mappings:
+#  - json_path: "attributes.performingCustomer.displayName"
+#    tag_prefix: "transfer:"
+#    valid_transaction_types:
+#    - "Transfer"

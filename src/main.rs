@@ -3,32 +3,11 @@ pub mod fire_fly;
 pub mod migrator;
 pub mod operation;
 pub mod up_bank;
-use clap::{Parser, ValueEnum};
+use clap::Parser;
 use color_eyre::eyre::Result;
 use tracing::info;
 
-use config::Config;
-
-#[derive(Parser, Debug, Clone, ValueEnum)]
-enum Action {
-    Import,
-    GetAccountInfo,
-    ContinuesImport,
-}
-
-#[derive(Parser, Debug)]
-#[clap(author, version, about, long_about = None)]
-pub struct Args {
-    /// Name of the person to greet
-    #[clap(env, short, long, value_parser)]
-    start_date: Option<String>,
-    #[clap(env, short, long, value_parser)]
-    end_date: Option<String>,
-    #[clap(env, short, long, value_parser)]
-    date_range: Option<i64>,
-    #[clap(env, value_enum, default_value_t = Action::Import)]
-    action: Action,
-}
+use config::{Config, Args, Action};
 
 #[tokio::main]
 async fn main() -> Result<()> {

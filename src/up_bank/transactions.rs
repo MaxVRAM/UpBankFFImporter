@@ -1,3 +1,5 @@
+use crate::up_bank::general::PerformingCustomer;
+
 use super::{
     general::{self, MoneyObject},
     pagination::Pagination,
@@ -35,6 +37,8 @@ pub struct Attributes {
     pub round_up: Option<RoundUpObject>,
     pub cashback: Option<Cashback>,
     pub amount: MoneyObject,
+    #[serde(rename = "performingCustomer")]
+    pub customer: Option<PerformingCustomer>,
     #[serde(rename = "foreignAmount")]
     pub foreign_amount: Option<MoneyObject>,
     #[serde(rename = "cardPurchaseMethod")]

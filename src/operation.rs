@@ -1,4 +1,4 @@
-use super::Args;
+use crate::config::Args;
 use crate::config::Config;
 use crate::migrator::Migrator;
 use crate::{fire_fly, up_bank};
@@ -132,7 +132,7 @@ pub async fn import_data(
 
     let mut migrator = Migrator::create(up_bank.clone(), fire_fly.clone(), account_map);
     info!("Beginning migration of data");
-    migrator.migrate_transactions(start_date, end_date).await?;
+    migrator.migrate_transactions(start_date, end_date, config).await?;
 
     Ok(())
 }
